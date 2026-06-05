@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>BRUTEM</title>
+  <!-- xterm.js 5.5.0 — TODO: vendor these files for air-gapped deployment -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/xterm@5.5.0/css/xterm.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/xterm@5.5.0/lib/xterm.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.10.0/lib/addon-fit.min.js"></script>
+  <style>body{margin:0;background:#000} #terminal{height:100vh}</style>
+</head>
+<body>
+  <div id="terminal"></div>
+  <script>
+    const term = new Terminal({
+      theme: { background: '#000', foreground: '#00ff41', cursor: '#00ff41' },
+      fontFamily: "'Courier New', monospace",
+      fontSize: 14,
+      cursorBlink: true
+    });
+    const fit = new FitAddon.FitAddon();
+    term.loadAddon(fit);
+    term.open(document.getElementById('terminal'));
+    fit.fit();
+    window.addEventListener('resize', () => fit.fit());
+    // OSC 52 clipboard write support for /copy command
+    term.parser.registerOscHandler(52, data => {
+      const i = data.indexOf(';');
+      if (i === -1) return false;
+      const payload = data.substring(i + 1);
+      if (payload === '?') return true;
+      try {
+        const bytes = Uint8Array.from(atob(payload), c => c.charCodeAt(0));
+        navigator.clipboard.writeText(new TextDecoder().decode(bytes)).catch(() => {});
+      } catch(e) {}
+      return true;
+    });
+
+    let ws;
+    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    function connect() {
+      ws = new WebSocket(proto + '//' + location.host + '/ws');
+      ws.onmessage = e => term.write(e.data);
+      ws.onclose = () => {
+        term.write('\r\n\x1b[31m[disconnected - reconnecting...]\x1b[0m\r\n');
+        setTimeout(connect, 2000);
+      };
+      ws.onerror = () => ws.close();
+    }
+    connect();
+    term.onData(data => { if (ws && ws.readyState === 1) ws.send(data); });
+  </script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+[package]
+name = "bruterm-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+tokio = { version = "1", features = ["full"] }
+
+[dependencies.bruterm]
+path = ".."
+
+[workspace]
+members = ["."]
+
+[[bin]]
+name = "fuzz_command_parser"
+path = "fuzz_targets/fuzz_command_parser.rs"
+doc = false
+
+[[bin]]
+name = "fuzz_line_editor"
+path = "fuzz_targets/fuzz_line_editor.rs"
+doc = false
+
+[[bin]]
+name = "fuzz_websocket_payload"
+path = "fuzz_targets/fuzz_websocket_payload.rs"
+doc = false
+
+[[bin]]
+name = "fuzz_db_content"
+path = "fuzz_targets/fuzz_db_content.rs"
+doc = false
+
+[profile.release]
+debug = 1

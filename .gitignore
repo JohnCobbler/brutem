@@ -1,0 +1,9 @@
+/target
+/edd/target
+/fuzz/target
+/fuzz/corpus
+/fuzz/artifacts
+*.db
+*.db-shm
+*.db-wal
+.claude/ledger/
